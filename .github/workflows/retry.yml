@@ -36,6 +36,15 @@ jobs:
           EOF
           chmod 600 ~/.oci/config
 
+      - name: Verify OCI config formatting
+        run: |
+          echo "=== Config keys ==="
+          sed -E 's/(user|tenancy|fingerprint)=.*/\1=<set>/' ~/.oci/config
+          echo "=== Key line count & headers ==="
+          wc -l ~/.oci/oci_api_key.pem
+          head -n 1 ~/.oci/oci_api_key.pem
+          tail -n 1 ~/.oci/oci_api_key.pem
+
       - name: Launch ARM Instance
         run: |
           chmod +x ./retry_arm.sh
