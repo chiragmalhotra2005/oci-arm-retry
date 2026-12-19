@@ -9,7 +9,8 @@ EXISTING=$(oci compute instance list \
   --compartment-id "$COMPARTMENT_ID" \
   --display-name "openbot-server" \
   --query 'data[?"lifecycle-state"!=`TERMINATED`].id | [0]' \
-  --raw-output)
+  --raw-output \
+  --debug)
 
 if [ -n "$EXISTING" ] && [ "$EXISTING" != "None" ]; then
   echo "SUCCESS: openbot-server already exists ($EXISTING). Skipping."
