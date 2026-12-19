@@ -1,8 +1,28 @@
 #!/bin/bash
 
-COMPARTMENT_ID="ocid1.tenancy.oc1..aaaaaaaaazjfz4uv4zhlfdbl4pmkhqn7spcrd7k6c3ci4cduycwg6525oi6cq"
-SUBNET_ID="ocid1.subnet.oc1.ap-mumbai-1.aaaaaaaaaekoylnpzwmmapluzsiplwwlkaai52x6hf12rvse7ysyb7cm7j3zq"
-IMAGE_ID="ocid1.image.oc1.ap-mumbai-1.aaaaaaaa4sogqgbnshyvaejsymmzrq424rjlxzp2rdmmi3dftvd4tiqvoifq"
+# Read your exact Tenancy/Compartment ID directly from the working OCI config
+COMPARTMENT_ID=$(grep '^tenancy=' ~/.oci/config | cut -d'=' -f2)
+
+# Automatically fetch your account's Availability Domain, Subnet, and Ubuntu ARM Image
+AD=$(oci iam availability-domain list \
+  --compartment-id "$COMPARTMENT_ID" \
+  --query 'data[0].name' \
+  --raw-output)
+
+SUBNET_ID=$(oci network subnet list \
+  --compartment-id "$COMPARTMENT_ID" \
+  --all \
+  --query 'data[0].id' \
+  --raw-output)
+
+IMAGE_ID=$(oci compute image list \
+  --compartment-id "$COMPARTMENT_ID" \
+  --operating-system "Canonical Ubuntu" \
+  --shape "VM.Standard.A1.Flex" \
+  --sort-by TIMECREATED \
+  --sort-order DESC \
+  --query 'data[0].id' \
+  --raw-output)
 
 # Stop automatically if openbot-server already exists
 EXISTING=$(oci compute instance list \
@@ -16,9 +36,9 @@ if [ -n "$EXISTING" ] && [ "$EXISTING" != "None" ]; then
   exit 0
 fi
 
-# Change ocpus/memoryInGBs to 2 and 12 if you want to wait directly for 12 GB
+# Launch ARM instance (change ocpus/memoryInGBs to 2 and 12 if you want 12 GB)
 oci compute instance launch \
-  --availability-domain "CZAJ:AP-MUMBAI-1-AD-1" \
+  --availability-domain "$AD" \
   --compartment-id "$COMPARTMENT_ID" \
   --shape "VM.Standard.A1.Flex" \
   --shape-config '{"ocpus":1,"memoryInGBs":6}' \
